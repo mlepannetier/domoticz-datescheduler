@@ -1,0 +1,166 @@
+<style>
+.dsch-page { padding: 8px 4px; color: var(--dz-text, #ddd); }
+.dsch-cards { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+.dsch-card {
+  width: 340px; padding: 14px 16px;
+  border-radius: var(--dz-border-radius, 8px);
+  background: var(--dz-panel-bg, #1e1e1e);
+}
+.dsch-card h3 { margin: 0 0 10px 0; font-size: 1.15em; }
+.dsch-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.85em; margin-bottom: 10px; }
+.dsch-none    { background: rgba(255,255,255,0.10); }
+.dsch-pending { background: rgba(255,170,0,0.25); }
+.dsch-active  { background: rgba(220,60,60,0.35); }
+.dsch-done    { background: rgba(80,180,80,0.25); }
+.dsch-row { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; }
+.dsch-row label { margin: 0; font-weight: normal; }
+.dsch-row input[type=date] { width: 170px; color: #000; }
+.dsch-muted { color: var(--dz-text-muted, #9ab); font-size: 0.9em; }
+.dsch-error { color: #ff7070; font-size: 0.9em; margin-top: 6px; }
+.dsch-actions { display: flex; gap: 8px; margin-top: 12px; }
+.dsch-empty { padding: 24px; opacity: 0.6; }
+</style>
+
+<div ng-app="domoticz" ng-controller="dateSchedulerCtrl" class="dsch-page">
+  <a class="btnstylerev" back-button>{{ ::'Back' | translate }}</a>
+  <h2 class="page-header">Date Scheduler</h2>
+
+  <div class="dsch-empty" ng-if="!hwids().length">
+    Aucune instance du plugin DateScheduler ne repond. Verifie que le hardware est actif.
+  </div>
+
+  <div class="dsch-cards">
+    <div class="dsch-card" ng-repeat="id in hwids()" ng-init="it = items[id]">
+      <h3>{{ it.name }}</h3>
+      <span class="dsch-badge dsch-{{ it.state }}">{{ it.label }}</span>
+      <div class="dsch-muted">{{ it.text }}</div>
+
+      <div class="dsch-row">
+        <label for="dsch-start-{{ id }}">Date de debut</label>
+        <input id="dsch-start-{{ id }}" type="date" ng-model="it.form.start">
+      </div>
+      <div class="dsch-row">
+        <label for="dsch-end-{{ id }}">Date de fin (incluse)</label>
+        <input id="dsch-end-{{ id }}" type="date" ng-model="it.form.end" min="{{ minEnd(it) }}">
+      </div>
+      <div class="dsch-muted" ng-if="duration(it) > 0">
+        Duree : {{ duration(it) }} jour{{ duration(it) > 1 ? 's' : '' }},
+        reprise le {{ resumeDate(it) }}
+      </div>
+      <div class="dsch-error" ng-if="it.error">{{ it.error }}</div>
+
+      <div class="dsch-actions">
+        <button class="btnstyle3" ng-click="save(id)" ng-disabled="!canSave(it)">Enregistrer</button>
+        <button class="btnstyle3" ng-click="resume(id)" ng-if="it.state === 'active'">Reprendre maintenant</button>
+        <button class="btnstyle3" ng-click="resume(id)" ng-if="it.state === 'pending' || it.state === 'done'">Effacer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var app = angular.module(['myApp'], []);
+app.controller('dateSchedulerCtrl', function ($scope, $timeout, livesocket) {
+
+  var PLUGIN = 'DateScheduler';  /* must equal the XML <plugin key="..."> value */
+  var DAY_MS = 24 * 3600 * 1000;
+
+  $scope.items = {};  /* hwid -> {name, start, end, state, label, text, form:{start,end}, error} */
+
+  function toDate(iso) {
+    if (!iso) { return null; }
+    var p = iso.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+  function toIso(d) {
+    if (!d) { return ''; }
+    var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function toFr(d) {
+    var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function dayDiff(a, b) {
+    /* Math.round absorbs daylight saving time shifts */
+    return Math.round((b.getTime() - a.getTime()) / DAY_MS);
+  }
+
+  $scope.hwids = function () {
+    return Object.keys($scope.items).sort();
+  };
+
+  $scope.duration = function (it) {
+    if (!it.form.start || !it.form.end) { return 0; }
+    return dayDiff(it.form.start, it.form.end) + 1;
+  };
+
+  $scope.resumeDate = function (it) {
+    var d = new Date(it.form.end.getTime());
+    d.setDate(d.getDate() + 1);
+    return toFr(d);
+  };
+
+  $scope.minEnd = function (it) {
+    return it.form.start ? toIso(it.form.start) : '';
+  };
+
+  $scope.canSave = function (it) {
+    return $scope.duration(it) > 0;
+  };
+
+  $scope.save = function (id) {
+    var it = $scope.items[id];
+    it.error = '';
+    livesocket.sendPluginCommand(PLUGIN, {
+      cmd: 'set', start: toIso(it.form.start), end: toIso(it.form.end)
+    }, parseInt(id, 10));
+  };
+
+  $scope.resume = function (id) {
+    $scope.items[id].error = '';
+    livesocket.sendPluginCommand(PLUGIN, { cmd: 'resume' }, parseInt(id, 10));
+  };
+
+  function onMessage(msg) {
+    var data = msg.data || {};
+    var id = String(msg.hwid);
+    var it = $scope.items[id];
+    if (!it) {
+      it = $scope.items[id] = { name: '', state: 'none', label: '', text: '', form: {}, error: '' };
+    }
+    it.name = data.name || it.name || ('Instance ' + id);
+    if (data.type === 'state') {
+      it.state = data.state;
+      it.label = data.label;
+      it.text = data.text;
+      it.error = '';
+      it.form.start = toDate(data.start);
+      it.form.end = toDate(data.end);
+    } else if (data.type === 'error') {
+      it.error = data.message;
+    }
+  }
+
+  var offMessage = livesocket.onPluginMessage(PLUGIN, function (msg) {
+    $timeout(function () { onMessage(msg); });
+  });
+
+  function requestState() {
+    livesocket.sendPluginCommand(PLUGIN, { cmd: 'get' });
+  }
+
+  /* Ask for the state only once subscribed, otherwise the replies are missed */
+  var sub = livesocket.subscribePlugin(PLUGIN);
+  if (sub && typeof sub.then === 'function') {
+    sub.then(requestState, requestState);
+  } else {
+    $timeout(requestState, 500);
+  }
+
+  $scope.$on('$destroy', function () {
+    if (offMessage) { offMessage(); offMessage = null; }
+    livesocket.unsubscribePlugin(PLUGIN);
+  });
+});
+</script>
