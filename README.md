@@ -8,7 +8,7 @@ Pauses an automation between a start date and an end date, like the "skip alarm"
 
 Written for Domoticz 2026.4 (plugin WebSocket channel).
 
-Note: the user interface and the device texts are in French.
+Note: the user interface and the device texts are in French, log messages are in English.
 
 ## Created devices
 
@@ -62,5 +62,5 @@ Blockly: add the condition "Pause = Off" before the action.
 ## Troubleshooting
 
 - Set Debug = True in the hardware settings, then check Setup > Log.
-- "Dossier www de Domoticz introuvable" (Domoticz www folder not found): the page could not be copied. Copy it manually to /opt/domoticz/www/templates/ inside the container.
-- The page says "Aucune instance ... ne repond" (no instance responding): check that the hardware is enabled and that the logged-in user has at least "Switcher" rights (required to send commands to the plugin).
+- "Domoticz www folder not found, page DateScheduler.html not installed": the page could not be copied. Copy it manually to /opt/domoticz/www/templates/ inside the container.
+- The page says "No DateScheduler plugin instance is responding": check that the hardware is enabled and that the logged-in user has at least "Switcher" rights (required to send commands to the plugin).

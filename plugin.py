@@ -147,16 +147,16 @@ class BasePlugin:
                 start = parse_date(msg.get("start"))
                 end = parse_date(msg.get("end"))
             except ValueError:
-                self._send_error("Date invalide")
+                self._send_error("Invalid date")
                 return
             if start is None or end is None:
-                self._send_error("Les deux dates sont obligatoires")
+                self._send_error("Both dates are required")
                 return
             if end < start:
-                self._send_error("La date de fin doit etre posterieure ou egale a la date de debut")
+                self._send_error("The end date must be on or after the start date")
                 return
             if end < date.today():
-                self._send_error("La date de fin est deja passee")
+                self._send_error("The end date is already in the past")
                 return
             self._set_period(start, end)
             self.refresh(force=True)
@@ -208,7 +208,7 @@ class BasePlugin:
             "start": start.isoformat() if start else "",
             "end": end.isoformat() if end else "",
         })
-        Domoticz.Log("Pause programmee : %s" % status_text(start, end, compute_state(start, end, date.today())))
+        Domoticz.Log("Pause scheduled: start=%s end=%s state=%s" % (start or "-", end or "-", compute_state(start, end, date.today())))
 
     def _load(self):
         try:
@@ -216,7 +216,7 @@ class BasePlugin:
             self.start = parse_date(config.get("start"))
             self.end = parse_date(config.get("end"))
         except Exception as e:
-            Domoticz.Error("Lecture de la configuration impossible : %r" % e)
+            Domoticz.Error("Cannot read the plugin configuration: %r" % e)
             self.start = self.end = None
 
     def _templates_dir(self):
@@ -238,7 +238,7 @@ class BasePlugin:
         source = os.path.join(os.path.dirname(os.path.abspath(__file__)), PAGE_NAME)
         dest_dir = self._templates_dir()
         if dest_dir is None:
-            Domoticz.Error("Dossier www de Domoticz introuvable, page %s non installee" % PAGE_NAME)
+            Domoticz.Error("Domoticz www folder not found, page %s not installed" % PAGE_NAME)
             return
         dest = os.path.join(dest_dir, PAGE_NAME)
         try:
@@ -254,10 +254,10 @@ class BasePlugin:
             finally:
                 if os.path.exists(tmp):
                     os.remove(tmp)
-            Domoticz.Log("Page installee : %s" % dest)
+            Domoticz.Log("Page installed: %s" % dest)
         except Exception as e:
             if not os.path.isfile(dest):
-                Domoticz.Error("Installation de la page impossible : %r" % e)
+                Domoticz.Error("Cannot install the page: %r" % e)
 
 
 _plugin = BasePlugin()
