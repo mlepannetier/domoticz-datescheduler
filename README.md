@@ -32,7 +32,9 @@ Manual use of the Pause switch:
        docker restart domoticz
 
 3. Setup > Hardware: add a hardware of type "Date Scheduler" with a meaningful name, e.g. "Heating pause".
-4. The page is installed automatically in www/templates and shows up in the Custom > DateScheduler menu. If the Custom menu does not appear, reload the browser page (Ctrl+F5).
+4. The page is installed automatically in www/templates. Open it with either:
+   - the direct URL: http://DOMOTICZ_IP:8080/#/Custom/DateScheduler
+   - the Custom menu: it is hidden by default. Enable it in Setup > More Options > Users, select your user, tick "Custom" in Active Menus, click Update, then reload the browser page (Ctrl+F5). Without any Domoticz user defined, the menu never shows up: use the direct URL.
 
 One instance handles one device to pause. To manage several, add several hardware entries: the page shows one card per instance.
 
