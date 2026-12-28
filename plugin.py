@@ -1,16 +1,16 @@
 """
-<plugin key="DateScheduler" name="Date Scheduler (pause par dates)" author="mlepannetier" version="1.0.0">
+<plugin key="DateScheduler" name="Date Scheduler" author="mlepannetier" version="1.0.0">
     <description>
         <h2>Date Scheduler</h2>
-        Met en pause un automatisme entre une date de debut et une date de fin (incluses),
-        comme la suspension d'une alarme sur Android.<br/>
+        Pauses an automation between a start date and an end date (both inclusive),
+        like skipping an alarm on Android.<br/>
         <h3>Devices</h3>
         <ul style="list-style-type:square">
-            <li>Pause - interrupteur : On = pause active, Off = fonctionnement normal</li>
-            <li>Statut - texte : periode programmee et etat (aucune, en attente, suspendu, termine)</li>
+            <li>Pause - switch: On = pause active, Off = normal operation</li>
+            <li>Status - text: scheduled period and state (none, pending, paused, done)</li>
         </ul>
         <h3>Interface</h3>
-        Menu Custom &gt; DateScheduler : calendriers de debut et de fin, Enregistrer, Reprendre maintenant.
+        Custom &gt; DateScheduler menu: start and end date pickers, Save, Resume now.
     </description>
     <params>
         <param field="Mode6" label="Debug" width="75px">
@@ -43,10 +43,10 @@ STATE_ACTIVE = "active"
 STATE_DONE = "done"
 
 STATE_LABELS = {
-    STATE_NONE: "Aucune pause programmee",
-    STATE_PENDING: "En attente",
-    STATE_ACTIVE: "Suspendu",
-    STATE_DONE: "Termine",
+    STATE_NONE: "No pause scheduled",
+    STATE_PENDING: "Pending",
+    STATE_ACTIVE: "Paused",
+    STATE_DONE: "Done",
 }
 
 
@@ -57,7 +57,7 @@ def parse_date(value):
 
 
 def fmt_date(d):
-    return d.strftime("%d/%m/%Y") if d else ""
+    return d.isoformat() if d else ""
 
 
 def compute_state(start, end, today):
@@ -74,12 +74,12 @@ def compute_state(start, end, today):
 def status_text(start, end, state):
     if state == STATE_NONE:
         return STATE_LABELS[STATE_NONE]
-    period = "du %s au %s" % (fmt_date(start), fmt_date(end))
+    period = "from %s to %s" % (fmt_date(start), fmt_date(end))
     if state == STATE_PENDING:
-        return "En attente : pause %s" % period
+        return "Pending: pause %s" % period
     if state == STATE_ACTIVE:
-        return "Suspendu %s (reprise le %s)" % (period, fmt_date(end + timedelta(days=1)))
-    return "Termine : pause %s" % period
+        return "Paused %s (resumes on %s)" % (period, fmt_date(end + timedelta(days=1)))
+    return "Done: pause %s" % period
 
 
 class BasePlugin:
@@ -97,7 +97,7 @@ class BasePlugin:
         if UNIT_PAUSE not in Devices:
             Domoticz.Device(Name="Pause", Unit=UNIT_PAUSE, TypeName="Switch", Used=1).Create()
         if UNIT_STATUS not in Devices:
-            Domoticz.Device(Name="Statut", Unit=UNIT_STATUS, TypeName="Text", Used=1).Create()
+            Domoticz.Device(Name="Status", Unit=UNIT_STATUS, TypeName="Text", Used=1).Create()
 
         self._load()
         self._install_page()

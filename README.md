@@ -8,16 +8,14 @@ Pauses an automation between a start date and an end date, like the "skip alarm"
 
 Written for Domoticz 2026.4 (plugin WebSocket channel).
 
-Note: the user interface and the device texts are in French, log messages are in English.
-
 ## Created devices
 
 | Unit | Name   | Type   | Purpose                                                              |
 |------|--------|--------|----------------------------------------------------------------------|
 | 1    | Pause  | Switch | On = pause active, Off = normal operation                            |
-| 2    | Statut | Text   | e.g. "Suspendu du 30/12/2026 au 04/01/2027 (reprise le 05/01/2027)"  |
+| 2    | Status | Text   | e.g. "Paused from 2026-12-30 to 2027-01-04 (resumes on 2027-01-05)"  |
 
-States shown in the page: Aucune pause (none), En attente (pending), Suspendu (active), Terminé (done).
+States shown in the page: No pause scheduled, Pending, Paused, Done.
 
 Manual use of the Pause switch:
 - Off while a pause is active: "resume now" (the schedule is cleared). A future pause is left untouched.
@@ -33,7 +31,7 @@ Manual use of the Pause switch:
 
        docker restart domoticz
 
-3. Setup > Hardware: add a hardware of type "Date Scheduler (pause par dates)" with a meaningful name, e.g. "Heating pause".
+3. Setup > Hardware: add a hardware of type "Date Scheduler" with a meaningful name, e.g. "Heating pause".
 4. The page is installed automatically in www/templates and shows up in the Custom > DateScheduler menu. If the Custom menu does not appear, reload the browser page (Ctrl+F5).
 
 One instance handles one device to pause. To manage several, add several hardware entries: the page shows one card per instance.

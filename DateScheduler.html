@@ -36,23 +36,23 @@
       <div class="dsch-muted">{{ it.text }}</div>
 
       <div class="dsch-row">
-        <label for="dsch-start-{{ id }}">Date de debut</label>
+        <label for="dsch-start-{{ id }}">Start date</label>
         <input id="dsch-start-{{ id }}" type="date" ng-model="it.form.start">
       </div>
       <div class="dsch-row">
-        <label for="dsch-end-{{ id }}">Date de fin (incluse)</label>
+        <label for="dsch-end-{{ id }}">End date (inclusive)</label>
         <input id="dsch-end-{{ id }}" type="date" ng-model="it.form.end" min="{{ minEnd(it) }}">
       </div>
       <div class="dsch-muted" ng-if="duration(it) > 0">
-        Duree : {{ duration(it) }} jour{{ duration(it) > 1 ? 's' : '' }},
-        reprise le {{ resumeDate(it) }}
+        Duration: {{ duration(it) }} day{{ duration(it) > 1 ? 's' : '' }},
+        resumes on {{ resumeDate(it) }}
       </div>
       <div class="dsch-error" ng-if="it.error">{{ it.error }}</div>
 
       <div class="dsch-actions">
-        <button class="btnstyle3" ng-click="save(id)" ng-disabled="!canSave(it)">Enregistrer</button>
-        <button class="btnstyle3" ng-click="resume(id)" ng-if="it.state === 'active'">Reprendre maintenant</button>
-        <button class="btnstyle3" ng-click="resume(id)" ng-if="it.state === 'pending' || it.state === 'done'">Effacer</button>
+        <button class="btnstyle3" ng-click="save(id)" ng-disabled="!canSave(it)">Save</button>
+        <button class="btnstyle3" ng-click="resume(id)" ng-if="it.state === 'active'">Resume now</button>
+        <button class="btnstyle3" ng-click="resume(id)" ng-if="it.state === 'pending' || it.state === 'done'">Clear</button>
       </div>
     </div>
   </div>
@@ -77,10 +77,6 @@ app.controller('dateSchedulerCtrl', function ($scope, $timeout, livesocket) {
     var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
-  function toFr(d) {
-    var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
-    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
-  }
   function dayDiff(a, b) {
     /* Math.round absorbs daylight saving time shifts */
     return Math.round((b.getTime() - a.getTime()) / DAY_MS);
@@ -98,7 +94,7 @@ app.controller('dateSchedulerCtrl', function ($scope, $timeout, livesocket) {
   $scope.resumeDate = function (it) {
     var d = new Date(it.form.end.getTime());
     d.setDate(d.getDate() + 1);
-    return toFr(d);
+    return toIso(d);
   };
 
   $scope.minEnd = function (it) {
