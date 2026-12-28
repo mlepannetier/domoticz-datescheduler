@@ -1,64 +1,66 @@
-# DateScheduler - plugin Domoticz
+# DateScheduler - Domoticz plugin
 
-Met en pause un automatisme entre une date de début et une date de fin, comme la suspension d'une alarme dans l'horloge Android. On ne gère que des dates, sans heure.
+Pauses an automation between a start date and an end date, like the "skip alarm" feature of the Android Clock app. Only dates are handled, there is no time of day.
 
-- La pause commence le jour de début à 00:00.
-- La date de fin est incluse : la reprise a lieu le lendemain à 00:00.
-- L'état est recalculé toutes les 30 secondes et conservé après un redémarrage (Domoticz.Configuration).
+- The pause starts on the start date at 00:00.
+- The end date is inclusive: the automation resumes the next day at 00:00.
+- The state is recomputed every 30 seconds and survives a restart (stored with Domoticz.Configuration).
 
-Écrit pour Domoticz 2026.4 (canal WebSocket des plugins).
+Written for Domoticz 2026.4 (plugin WebSocket channel).
 
-## Devices créés
+Note: the user interface and the device texts are in French.
 
-| Unit | Nom    | Type          | Rôle                                                       |
-|------|--------|---------------|------------------------------------------------------------|
-| 1    | Pause  | Interrupteur  | On = pause active, Off = fonctionnement normal             |
-| 2    | Statut | Texte         | Ex. "Suspendu du 30/12/2026 au 04/01/2027 (reprise le 05/01/2027)" |
+## Created devices
 
-États affichés dans la page : Aucune pause, En attente, Suspendu, Terminé.
+| Unit | Name   | Type   | Purpose                                                              |
+|------|--------|--------|----------------------------------------------------------------------|
+| 1    | Pause  | Switch | On = pause active, Off = normal operation                            |
+| 2    | Statut | Text   | e.g. "Suspendu du 30/12/2026 au 04/01/2027 (reprise le 05/01/2027)"  |
 
-Action manuelle sur l'interrupteur Pause :
-- Off pendant une pause active : "Reprendre maintenant" (la programmation est effacée). Une pause future n'est pas touchée.
-- On : la pause démarre aujourd'hui et se termine à la date de fin prévue, ou aujourd'hui s'il n'y en a pas.
+States shown in the page: Aucune pause (none), En attente (pending), Suspendu (active), Terminé (done).
+
+Manual use of the Pause switch:
+- Off while a pause is active: "resume now" (the schedule is cleared). A future pause is left untouched.
+- On: the pause starts today and ends on the planned end date, or today if there is none.
 
 ## Installation (Docker)
 
-1. Copier le dossier dans les plugins :
+1. Copy the folder into the plugins directory:
 
        cp -r DateScheduler /opt/docker_domoticz/userdata/plugins/
 
-2. Redémarrer Domoticz :
+2. Restart Domoticz:
 
        docker restart domoticz
 
-3. Réglages > Matériel : ajouter un matériel de type "Date Scheduler (pause par dates)" avec un nom explicite, par ex. "Pause chauffage".
-4. La page s'installe automatiquement dans www/templates et apparaît dans le menu Custom > DateScheduler. Si le menu Custom n'apparaît pas, recharger la page du navigateur (Ctrl+F5).
+3. Setup > Hardware: add a hardware of type "Date Scheduler (pause par dates)" with a meaningful name, e.g. "Heating pause".
+4. The page is installed automatically in www/templates and shows up in the Custom > DateScheduler menu. If the Custom menu does not appear, reload the browser page (Ctrl+F5).
 
-Une instance correspond à un équipement à mettre en pause. Pour en gérer plusieurs, ajouter plusieurs matériels : la page affiche une carte par instance.
+One instance handles one device to pause. To manage several, add several hardware entries: the page shows one card per instance.
 
-Note Docker : www/templates n'est pas persistant dans le conteneur, mais le plugin recopie la page à chaque démarrage.
+Docker note: www/templates is not persistent in the container, but the plugin copies the page again on every start.
 
-## Utilisation dans les scripts
+## Use in scripts
 
-Le nom exact du device est visible dans Réglages > Dispositifs (il peut être préfixé par le nom du matériel).
+The exact device name is shown in Setup > Devices (it may be prefixed with the hardware name).
 
-Lua :
+Lua:
 
     commandArray = {}
     if otherdevices['Pause'] == 'On' then
-        return commandArray   -- automatisme suspendu
+        return commandArray   -- automation paused
     end
-    -- ... automatisme normal ...
+    -- ... normal automation ...
     return commandArray
 
-dzVents :
+dzVents:
 
     if domoticz.devices('Pause').state == 'On' then return end
 
-Blockly : condition "Pause = Off" avant l'action.
+Blockly: add the condition "Pause = Off" before the action.
 
-## Dépannage
+## Troubleshooting
 
-- Activer Debug = True dans le matériel, puis consulter Réglages > Log.
-- "Dossier www de Domoticz introuvable" : la page n'a pas pu être copiée. La copier à la main dans /opt/domoticz/www/templates/ dans le conteneur.
-- La page affiche "Aucune instance ne répond" : vérifier que le matériel est activé, et que l'utilisateur connecté a au moins les droits "Switcher" (obligatoires pour envoyer des commandes au plugin).
+- Set Debug = True in the hardware settings, then check Setup > Log.
+- "Dossier www de Domoticz introuvable" (Domoticz www folder not found): the page could not be copied. Copy it manually to /opt/domoticz/www/templates/ inside the container.
+- The page says "Aucune instance ... ne repond" (no instance responding): check that the hardware is enabled and that the logged-in user has at least "Switcher" rights (required to send commands to the plugin).
